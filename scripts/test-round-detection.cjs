@@ -265,6 +265,14 @@ function testRenderer() {
   assert.equal(vm.runInContext('cleanImportedTerrorName("[SP](+3) | クラシック : Killer Rabbit (Luna Hills)", 69)', context), 'Killer Rabbit');
   assert.equal(vm.runInContext('cleanImportedTerrorName("[SP](+1) | クラシック : Name (Variant) (TBH)", 26)', context), 'Name (Variant)');
   assert.equal(vm.runInContext('cleanImportedTerrorName("Specimen 8", 2)', context), 'Specimen 8');
+  els.sortFilter = {value:'midnightAlternate'};
+  vm.runInContext(getFunction('sortRecords'), context);
+  context.sortInput = [
+    {recordKey:'other',roundType:1,sourceFileIndex:0,sourceIndex:0,terrorData:[{i:0}]},
+    {recordKey:'later',roundType:50,sourceFileIndex:0,sourceIndex:1,terrorData:[{i:0},{i:0},{i:9}]},
+    {recordKey:'first',roundType:50,sourceFileIndex:0,sourceIndex:2,terrorData:[{i:9},{i:8},{i:2}]}
+  ];
+  assert.deepEqual(Array.from(vm.runInContext('sortRecords(sortInput).map(x => x.recordKey)', context)), ['first','later','other']);
   assert.equal(saved.roundType, 50);
   assert.equal(rounds.resolve(saved).roundType, saved.roundType);
   assert.strictEqual(saved.terrorData, context.save.TD);
@@ -280,8 +288,10 @@ async function testOverlay() {
   let unsubscribeCount = 0;
   const overlayHeights = [];
   const events = {};
+  const overlayStorage = new Map();
   const context = vm.createContext({
     document: {getElementById: id => fields[id]},
+    localStorage: {getItem: key => overlayStorage.get(key) ?? null},
     window: {
       TonRounds: rounds,
       TonTerrorNameResolver: terrorNames,
@@ -296,6 +306,10 @@ async function testOverlay() {
     }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'round-overlay.js'), 'utf8'), context);
+  assert.equal(fields.heldItem.hidden, true, 'Item HUD starts hidden');
+  overlayStorage.set('tonsave-overlay-item-visible', '1');
+  events.storage({key:'tonsave-overlay-item-visible'});
+  assert.equal(fields.heldItem.hidden, false, 'Item HUD can be enabled');
   const record = {roundPhase:'active',roundType:1,roundTypeExtra:'Classic',mapName:'Nexus',note:'The Painter: 続行希望なし',terrorData:[{i:15}],terrorDataSource:'log-slots'};
   update({state:{liveRecord:record,heldItem:'paleRegen'}});
   assert.equal(fields.roundType.textContent, 'Classic/クラシック');

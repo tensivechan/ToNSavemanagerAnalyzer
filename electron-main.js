@@ -1515,6 +1515,24 @@ ipcMain.handle("osc:send", async (_event, message) => {
 });
 ipcMain.handle("app:get-asset-path", (_event, fileName) => resolveAssetPath(fileName));
 
+ipcMain.handle("files:remember", async (event, paths) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return false;
+  const valid = Array.isArray(paths) ? paths.filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p)).slice(0, 100) : [];
+  await fs.promises.writeFile(path.join(app.getPath("userData"), "last-imports.json"), JSON.stringify(valid), "utf8");
+  return true;
+});
+
+ipcMain.handle("files:restore", async event => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return [];
+  let paths;
+  try { paths = JSON.parse(await fs.promises.readFile(path.join(app.getPath("userData"), "last-imports.json"), "utf8")); } catch { return []; }
+  if (!Array.isArray(paths)) return [];
+  return Promise.all(paths.slice(0, 100).filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p)).map(async p => {
+    try { return { name: path.basename(p), content: await fs.promises.readFile(p, "utf8") }; }
+    catch { return { name: path.basename(p), error: true }; }
+  }));
+});
+
 ipcMain.handle("log:get-state", () => snapshotOscState());
 ipcMain.handle("osc:get-state", () => snapshotOscState());
 ipcMain.handle("log:get-monitor-info", async () => {

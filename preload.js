@@ -1,6 +1,12 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("tonsave", {
+  rememberFiles(files) {
+    const paths = Array.from(files, file => webUtils.getPathForFile(file)).filter(Boolean);
+    return ipcRenderer.invoke("files:remember", paths);
+  },
+  restoreFiles() { return ipcRenderer.invoke("files:restore"); },
+  forgetFiles() { return ipcRenderer.invoke("files:remember", []); },
   oscSend(message) {
     return ipcRenderer.invoke("osc:send", message);
   },

@@ -6,6 +6,14 @@
     item: document.getElementById("heldItem")
   };
 
+  function updateItemVisibility() {
+    fields.item.hidden = localStorage.getItem("tonsave-overlay-item-visible") !== "1";
+  }
+  updateItemVisibility();
+  window.addEventListener("storage", event => {
+    if (!event.key || event.key === "tonsave-overlay-item-visible") updateItemVisibility();
+  });
+
   function cleanName(input) {
     return String(input ?? "")
       .replace(/(?:\s*[:：|/]\s*)?(?:続行希望|継続希望).*$/u, "")
