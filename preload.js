@@ -1,8 +1,20 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
+let selectedFilePaths = [];
+function captureFilePaths(files) {
+  selectedFilePaths = Array.from(files || [], file => webUtils.getPathForFile(file));
+}
+document.addEventListener("change", event => {
+  if (event.target && event.target.id === "fileInput") captureFilePaths(event.target.files);
+}, true);
+document.addEventListener("drop", event => {
+  if (event.dataTransfer && event.dataTransfer.files.length) captureFilePaths(event.dataTransfer.files);
+}, true);
+
 contextBridge.exposeInMainWorld("tonsave", {
-  rememberFiles(files) {
-    const paths = Array.from(files, file => webUtils.getPathForFile(file)).filter(Boolean);
+  rememberFiles(indexes) {
+    const paths = Array.from(indexes, index => selectedFilePaths[index]).filter(Boolean);
+    if (paths.length !== indexes.length) return Promise.reject(new Error("ファイルの保存場所を取得できませんでした"));
     return ipcRenderer.invoke("files:remember", paths);
   },
   restoreFiles() { return ipcRenderer.invoke("files:restore"); },

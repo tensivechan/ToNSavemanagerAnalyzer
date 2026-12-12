@@ -10,6 +10,27 @@ const terrorNames = require('./terror-name-resolver.js');
 const localRequire = createRequire(path.join(root, 'electron-main.js'));
 const mainCode = fs.readFileSync(path.join(root, 'electron-main.js'), 'utf8');
 const noop = () => {};
+{
+  const events = {};
+  let exposed;
+  const calls = [];
+  const context = vm.createContext({
+    require: () => ({
+      contextBridge: { exposeInMainWorld: (_name, api) => { exposed = api; } },
+      ipcRenderer: { invoke: (...args) => { calls.push(args); return Promise.resolve(true); } },
+      webUtils: { getPathForFile: file => file.path }
+    }),
+    document: { addEventListener: (type, fn) => { events[type] = fn; } }
+  });
+  vm.runInContext(fs.readFileSync(path.join(root, 'preload.js'), 'utf8'), context);
+  events.change({target:{id:'fileInput', files:[{path:'C:\\data\\first.json'}, {path:'C:\\data\\second.json'}]}});
+  exposed.rememberFiles([1]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), ['files:remember', ['C:\\data\\second.json']]);
+  events.drop({dataTransfer:{files:[{path:'C:\\data\\drop.json'}]}});
+  exposed.rememberFiles([0]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), ['files:remember', ['C:\\data\\drop.json']]);
+  console.log('PASS: capture selected and dropped file paths before crossing the renderer bridge');
+}
 const electron = {
   app: { getVersion: () => 'test', isPackaged: false, whenReady: () => ({ then: noop }), on: noop },
   BrowserWindow: { getAllWindows: () => [] }, ipcMain: { handle: noop }

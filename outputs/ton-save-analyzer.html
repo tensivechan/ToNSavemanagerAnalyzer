@@ -1292,7 +1292,7 @@
           <div class="update-panel">
             <div class="update-label">Update</div>
             <div class="update-status" id="updateStatusText">起動時に更新を確認します</div>
-            <div class="update-pill" id="updateCurrentVersion">v1.1.37</div>
+            <div class="update-pill" id="updateCurrentVersion">v1.1.38</div>
             <div class="update-pill hidden" id="updateLatestVersion">latest --</div>
             <button class="ghost" id="checkUpdateBtn" type="button" title="更新確認">↻</button>
             <button class="primary hidden" id="installUpdateBtn" type="button" title="再起動して適用">更新を適用</button>
@@ -1958,8 +1958,10 @@
         return;
       }
       if (!restoring && isPrimaryView && window.tonsave && window.tonsave.rememberFiles) {
-        const successfulFiles = files.filter((_file, index) => settled[index].status === "fulfilled");
-        window.tonsave.rememberFiles(successfulFiles).catch(() => {});
+        const successfulIndexes = files.map((_file, index) => index).filter(index => settled[index].status === "fulfilled");
+        window.tonsave.rememberFiles(successfulIndexes).catch(() => {
+          els.status.textContent = `${rows.length}件を解析 / 次回の自動読み込み設定に失敗しました`;
+        });
       }
       state.fileNames = files.map(file => file.name);
       state.records = rows;
