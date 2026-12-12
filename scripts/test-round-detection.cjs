@@ -229,6 +229,10 @@ function testRenderer() {
   const html = fs.readFileSync(path.join(root, 'outputs/ton-save-analyzer.html'), 'utf8');
   assert.match(html, /setRoundOverlayVisibility\(!roundOverlayVisible\)/);
   assert.match(html, /onRoundOverlayVisibility\(updateRoundOverlayButton\)/);
+  assert.match(html, /clearBtn\.addEventListener\("click", \(\) => reset\(true\)\)/);
+  assert.match(html, /function reset\(forgetFiles = false\)/);
+  assert.match(html, /if \(forgetFiles && isPrimaryView && window\.tonsave && window\.tonsave\.forgetFiles\)/);
+  assert.match(html, /\n    reset\(\);\s*\n  <\/script>/);
   assert.match(mainCode, /let roundOverlayVisibleRequested = false/);
   assert.match(html, /id="roundOverlayBtn"[^>]*aria-pressed="false"/);
   assert.doesNotMatch(mainCode.slice(mainCode.indexOf('app.whenReady().then')), /createRoundOverlayWindow\(\)/);
