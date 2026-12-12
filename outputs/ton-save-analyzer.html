@@ -1292,7 +1292,7 @@
           <div class="update-panel">
             <div class="update-label">Update</div>
             <div class="update-status" id="updateStatusText">起動時に更新を確認します</div>
-            <div class="update-pill" id="updateCurrentVersion">v1.1.39</div>
+            <div class="update-pill" id="updateCurrentVersion">v1.1.40</div>
             <div class="update-pill hidden" id="updateLatestVersion">latest --</div>
             <button class="ghost" id="checkUpdateBtn" type="button" title="更新確認">↻</button>
             <button class="primary hidden" id="installUpdateBtn" type="button" title="再起動して適用">更新を適用</button>
@@ -1939,12 +1939,16 @@
       }
 
     async function readFiles(files, restoring = false) {
-      const settled = await Promise.allSettled(files.map((file, fileIndex) => readFile(file, fileIndex)));
+      const settled = [];
+      for (let offset = 0; offset < files.length; offset += 32) {
+        const batch = files.slice(offset, offset + 32);
+        settled.push(...await Promise.allSettled(batch.map((file, index) => readFile(file, offset + index))));
+      }
       const rows = [];
       const errors = [];
       settled.forEach((item, fileIndex) => {
         if (item.status === "fulfilled") {
-          rows.push(...item.value);
+          for (const record of item.value) rows.push(record);
         } else {
           errors.push(`${files[fileIndex].name}: ${item.reason && item.reason.message ? item.reason.message : "解析失敗"}`);
         }
@@ -2262,11 +2266,15 @@
     function sortRecords(records) {
       const sortMode = els.sortFilter.value;
       const compareSourceOrder = (a, b) => (a.sourceFileIndex - b.sourceFileIndex) || (a.sourceIndex - b.sourceIndex);
+      const terrorKeys = new WeakMap();
       const terrorKey = record => {
+        if (terrorKeys.has(record)) return terrorKeys.get(record);
         const ids = record.terrorData
           .map(item => Number(item && item.i))
           .filter(Number.isFinite);
-        return ids.length ? ids : [Number.POSITIVE_INFINITY];
+        const key = ids.length ? ids : [Number.POSITIVE_INFINITY];
+        terrorKeys.set(record, key);
+        return key;
       };
       const compareArrays = (left, right) => {
         const max = Math.max(left.length, right.length);
@@ -2323,6 +2331,7 @@
         } else if (roundType !== "all" && String(record.roundType) !== roundType) {
           return false;
         }
+        if (!q) return true;
         const blob = [
           record.note,
           record.timestamp,
@@ -2333,8 +2342,7 @@
           record.players.join(" "),
           record.terrorLabels.join(" ")
         ].join(" ").toLowerCase();
-        const matchesSearch = !q || blob.includes(q);
-        return matchesSearch;
+        return blob.includes(q);
       });
       state.filtered = sortRecords(state.filtered);
       if (!state.filtered.some(r => r.recordKey === state.selectedKey)) {
@@ -3184,6 +3192,7 @@
       els.recordsBody.innerHTML = "";
       els.visibleCount.textContent = formatNumber(state.filtered.length);
       els.emptyState.classList.toggle("hidden", state.filtered.length > 0);
+      const fragment = document.createDocumentFragment();
       for (const record of state.filtered) {
         const tr = document.createElement("tr");
         tr.className = [
@@ -3191,7 +3200,7 @@
           isBloodbathRow(record) ? "bloodbath-row" : "",
           roundTypeRowClass(record)
         ].filter(Boolean).join(" ");
-        tr.addEventListener("click", () => handleRecordClick(record));
+        tr.addEventListener("click", () => handleRecordClick(record, tr));
         tr.innerHTML = [
           td(record.sourceIndex + 1),
           td(cleanImportedTerrorName(record.note, record.mapId) || "(blank)", "note"),
@@ -3202,14 +3211,18 @@
           td(formatTerrorMatches(record.terrorData, record.note), terrorCellClass(record)),
           td(record.playerCount ?? record.players.length)
         ].join("");
-        els.recordsBody.appendChild(tr);
+        fragment.appendChild(tr);
       }
+      els.recordsBody.appendChild(fragment);
       renderDetail();
     }
 
-    function handleRecordClick(record) {
+    function handleRecordClick(record, row) {
       state.selectedKey = record.recordKey;
-      render();
+      const selected = els.recordsBody.querySelector("tr.selected");
+      if (selected) selected.classList.remove("selected");
+      if (row) row.classList.add("selected");
+      renderDetail();
       playTransportationTrioSound(record);
     }
 

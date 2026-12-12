@@ -448,5 +448,36 @@ function testTerrorNames() {
   console.log('PASS: names by round/group, padded zero slots, levels, variants and unknown IDs');
 }
 
+async function testManyRestoredFiles() {
+  const handlers = {};
+  const sender = {};
+  let saved = '';
+  let active = 0;
+  let peak = 0;
+  const fakeFs = {promises:{
+    writeFile: async (_path, content) => { saved = content; },
+    readFile: async file => {
+      if (file.endsWith('last-imports.json')) return saved;
+      active += 1;
+      peak = Math.max(peak, active);
+      await Promise.resolve();
+      active -= 1;
+      return `content:${path.basename(file)}`;
+    }
+  }};
+  const context = vm.createContext({ipcMain:{handle:(name, fn) => { handlers[name] = fn; }}, mainWindow:{webContents:sender}, app:{getPath:()=>root}, path, fs:fakeFs});
+  const start = mainCode.indexOf('ipcMain.handle("files:remember"');
+  const end = mainCode.indexOf('ipcMain.handle("log:get-state"', start);
+  vm.runInContext(mainCode.slice(start, end), context);
+  const paths = Array.from({length:137}, (_, index) => path.join(root, `test-${index}.json`));
+  await handlers['files:remember']({sender}, paths);
+  assert.equal(JSON.parse(saved).length, 137);
+  const restored = await handlers['files:restore']({sender});
+  assert.equal(restored.length, 137);
+  assert.equal(restored[136].name, 'test-136.json');
+  assert(peak <= 32, 'Restore must limit concurrent file reads');
+  console.log('PASS: remember and restore more than 100 files in order');
+}
+
 testTerrorNames();
-testAchievements().then(testRenderer).then(testOverlay).catch(error => { console.error(error); process.exitCode = 1; });
+testAchievements().then(testRenderer).then(testOverlay).then(testManyRestoredFiles).catch(error => { console.error(error); process.exitCode = 1; });

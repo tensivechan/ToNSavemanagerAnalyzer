@@ -1517,7 +1517,7 @@ ipcMain.handle("app:get-asset-path", (_event, fileName) => resolveAssetPath(file
 
 ipcMain.handle("files:remember", async (event, paths) => {
   if (!mainWindow || event.sender !== mainWindow.webContents) return false;
-  const valid = Array.isArray(paths) ? paths.filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p)).slice(0, 100) : [];
+  const valid = Array.isArray(paths) ? paths.filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p)) : [];
   await fs.promises.writeFile(path.join(app.getPath("userData"), "last-imports.json"), JSON.stringify(valid), "utf8");
   return true;
 });
@@ -1527,10 +1527,16 @@ ipcMain.handle("files:restore", async event => {
   let paths;
   try { paths = JSON.parse(await fs.promises.readFile(path.join(app.getPath("userData"), "last-imports.json"), "utf8")); } catch { return []; }
   if (!Array.isArray(paths)) return [];
-  return Promise.all(paths.slice(0, 100).filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p)).map(async p => {
-    try { return { name: path.basename(p), content: await fs.promises.readFile(p, "utf8") }; }
-    catch { return { name: path.basename(p), error: true }; }
-  }));
+  const valid = paths.filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p));
+  const results = [];
+  for (let index = 0; index < valid.length; index += 32) {
+    const batch = await Promise.all(valid.slice(index, index + 32).map(async p => {
+      try { return { name: path.basename(p), content: await fs.promises.readFile(p, "utf8") }; }
+      catch { return { name: path.basename(p), error: true }; }
+    }));
+    results.push(...batch);
+  }
+  return results;
 });
 
 ipcMain.handle("log:get-state", () => snapshotOscState());
