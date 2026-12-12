@@ -1292,7 +1292,7 @@
           <div class="update-panel">
             <div class="update-label">Update</div>
             <div class="update-status" id="updateStatusText">起動時に更新を確認します</div>
-            <div class="update-pill" id="updateCurrentVersion">v1.1.36</div>
+            <div class="update-pill" id="updateCurrentVersion">v1.1.37</div>
             <div class="update-pill hidden" id="updateLatestVersion">latest --</div>
             <button class="ghost" id="checkUpdateBtn" type="button" title="更新確認">↻</button>
             <button class="primary hidden" id="installUpdateBtn" type="button" title="再起動して適用">更新を適用</button>
@@ -1302,7 +1302,7 @@
           <button class="ghost" id="themeBtn" type="button" title="ダークモード">☾</button>
           <button class="ghost hidden" id="rainbowBtn" type="button" title="Rainbow">🌈</button>
           <button class="ghost" id="monitorBtn" type="button" title="監視先">👁</button>
-          <button class="ghost" id="roundOverlayBtn" type="button" title="最前面表示を非表示" aria-pressed="true">最前面表示を非表示</button>
+          <button class="ghost" id="roundOverlayBtn" type="button" title="最前面表示を表示" aria-pressed="false">最前面表示を表示</button>
           <button class="ghost" id="settingsBtn" type="button" title="設定">⚙</button>
           <button class="ghost hidden" id="achievementsBtn" type="button" title="実績">🏆</button>
         </div>
@@ -1685,7 +1685,7 @@
     const isSettingsView = document.documentElement.dataset.view === "settings";
     const isPrimaryView = !isAchievementsView && !isMonitorView && !isSettingsView;
     state.roundEndSoundDetector = window.TonRoundEndSounds.createDetector(key => playRoundEndSound(key));
-    let roundOverlayVisible = true;
+    let roundOverlayVisible = false;
 
     function updateRoundOverlayButton(visible) {
       roundOverlayVisible = Boolean(visible);
@@ -2183,7 +2183,7 @@
 
     function cleanImportedTerrorName(note, mapId) {
       const text = value(note).trim();
-      const match = text.match(/^\[SP\]\s*\(\s*\+\s*\d+\s*\)\s*\|\s*[^:：]+\s*[:：]\s*(.+)$/i);
+      const match = text.match(/^[\[［]SP[\]］]\s*[（(]\s*[+＋]\s*[\d０-９]+\s*[）)]\s*[|｜]\s*[^:：\r\n]+[:：]\s*([\s\S]+)$/i);
       if (!match) return text;
       let name = match[1].trim();
       const mapName = mapNames.get(numberOrNull(mapId));
@@ -3192,7 +3192,7 @@
         tr.addEventListener("click", () => handleRecordClick(record));
         tr.innerHTML = [
           td(record.sourceIndex + 1),
-          td(record.note || "(blank)", "note"),
+          td(cleanImportedTerrorName(record.note, record.mapId) || "(blank)", "note"),
           td(formatTime(record.timestamp)),
           td(record.sourceFile || ""),
           td(formatRoundType(record.roundType)),

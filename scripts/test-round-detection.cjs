@@ -208,6 +208,9 @@ function testRenderer() {
   const html = fs.readFileSync(path.join(root, 'outputs/ton-save-analyzer.html'), 'utf8');
   assert.match(html, /setRoundOverlayVisibility\(!roundOverlayVisible\)/);
   assert.match(html, /onRoundOverlayVisibility\(updateRoundOverlayButton\)/);
+  assert.match(mainCode, /let roundOverlayVisibleRequested = false/);
+  assert.match(html, /id="roundOverlayBtn"[^>]*aria-pressed="false"/);
+  assert.doesNotMatch(mainCode.slice(mainCode.indexOf('app.whenReady().then')), /createRoundOverlayWindow\(\)/);
   assert.match(html, /id="settingsShell"/);
   assert.match(html, /chooseRoundEndSound\("punished"\)/);
   assert.match(html, /chooseRoundEndSound\("eightPages"\)/);
@@ -264,6 +267,8 @@ function testRenderer() {
   const saved = vm.runInContext('normalizeRecord(save, 0, "test.json", 0)',context);
   assert.equal(vm.runInContext('cleanImportedTerrorName("[SP](+3) | クラシック : Killer Rabbit (Luna Hills)", 69)', context), 'Killer Rabbit');
   assert.equal(vm.runInContext('cleanImportedTerrorName("[SP](+1) | クラシック : Name (Variant) (TBH)", 26)', context), 'Name (Variant)');
+  assert.equal(vm.runInContext('cleanImportedTerrorName("[SP](+8)|ミッドナイト : Scavenger & Imposter & WHITEFACE (Luna Hills)", 69)', context), 'Scavenger & Imposter & WHITEFACE');
+  assert.equal(vm.runInContext('cleanImportedTerrorName("［SP］（＋４）｜ミッドナイト：Specimen 8 & Signus (TBH)", 26)', context), 'Specimen 8 & Signus');
   assert.equal(vm.runInContext('cleanImportedTerrorName("Specimen 8", 2)', context), 'Specimen 8');
   els.sortFilter = {value:'midnightAlternate'};
   vm.runInContext(getFunction('sortRecords'), context);

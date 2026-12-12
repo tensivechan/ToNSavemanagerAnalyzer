@@ -18,7 +18,7 @@ let logMonitorWindow = null;
 let settingsWindow = null;
 let roundOverlayWindow = null;
 let roundOverlayBounds = null;
-let roundOverlayVisibleRequested = true;
+let roundOverlayVisibleRequested = false;
 let roundOverlayTopmostTimer = null;
 let oscSocket = null;
 let debugLogPollTimer = null;
@@ -1675,7 +1675,6 @@ app.whenReady().then(() => {
   window.webContents.once("did-finish-load", () => {
     setTimeout(() => {
       if (!window.isDestroyed()) {
-        createRoundOverlayWindow();
         startRoundOverlayWatchdog();
         startDebugLogWatcher();
       }
