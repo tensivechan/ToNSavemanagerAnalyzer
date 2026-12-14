@@ -1515,6 +1515,16 @@ ipcMain.handle("osc:send", async (_event, message) => {
 });
 ipcMain.handle("app:get-asset-path", (_event, fileName) => resolveAssetPath(fileName));
 
+ipcMain.handle("discord:send", async event => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return {ok:false, error:"メイン画面から操作してください"};
+  const url = require("./scripts/discord-relay-config.js").endpoint;
+  if (!url) return {ok:false, error:"送信サービスの準備中です"};
+  try {
+    const response = await fetch(url, {method:"POST", redirect:"error", signal:AbortSignal.timeout(10000)});
+    return response.ok ? {ok:true} : {ok:false, error:`送信に失敗しました（HTTP ${response.status}）`};
+  } catch { return {ok:false, error:"Discordへ接続できませんでした"}; }
+});
+
 ipcMain.handle("files:remember", async (event, paths) => {
   if (!mainWindow || event.sender !== mainWindow.webContents) return false;
   const valid = Array.isArray(paths) ? paths.filter(p => typeof p === "string" && path.isAbsolute(p) && /\.(json|txt|log)$/i.test(p)) : [];

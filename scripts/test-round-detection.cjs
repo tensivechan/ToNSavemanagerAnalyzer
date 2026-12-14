@@ -254,6 +254,11 @@ function testRenderer() {
     assert(begin > 0 && end > begin, name);
     return inline.slice(begin, end + 6);
   }
+  const titleContext = vm.createContext({Date});
+  vm.runInContext(getFunction('appDisplayTitle'), titleContext);
+  assert.equal(vm.runInContext('appDisplayTitle(new Date(2027, 3, 1, 12))', titleContext), 'ToNSaveManager Anal');
+  assert.equal(vm.runInContext('appDisplayTitle(new Date(2027, 2, 31, 23, 59))', titleContext), 'ToNSaveManager Analyzer');
+  assert.equal(vm.runInContext('appDisplayTitle(new Date(2027, 3, 2, 0))', titleContext), 'ToNSaveManager Analyzer');
   const state = { liveSnapshotReceived: false, liveCurrentRecord: null, monitor: {rawLines:[]}, achievementSource:'live' };
   const els = {achievementCurrentRound:{classList:{toggle:noop}}};
   const context = vm.createContext({window:{TonRounds:rounds}, state, els, mapNames:new Map([[2,'Construct'],[26,'TBH'],[69,'Luna Hills']])});

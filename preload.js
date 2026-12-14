@@ -12,6 +12,7 @@ document.addEventListener("drop", event => {
 }, true);
 
 contextBridge.exposeInMainWorld("tonsave", {
+  sendDiscordMessage() { return ipcRenderer.invoke("discord:send"); },
   rememberFiles(indexes) {
     const paths = Array.from(indexes, index => selectedFilePaths[index]).filter(Boolean);
     if (paths.length !== indexes.length) return Promise.reject(new Error("ファイルの保存場所を取得できませんでした"));
